@@ -5,6 +5,7 @@ requires-python = ">=3.11"
 dependencies = [
   "python-telegram-bot[job-queue]>=20",
   "python-dotenv",
+  "tzdata",
 ]
 
 [project.optional-dependencies]

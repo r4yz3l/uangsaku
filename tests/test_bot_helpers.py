@@ -1,6 +1,6 @@
 import pytest
 
-from uangsaku.bot.helpers import format_rupiah, parse_positive_int
+from uangsaku.bot.helpers import format_rupiah, format_tercatat, parse_positive_int
 
 
 @pytest.mark.parametrize(
@@ -27,3 +27,13 @@ def test_format_rupiah(amount: int, expected: str) -> None:
 )
 def test_parse_positive_int(text: str, expected: int | None) -> None:
     assert parse_positive_int(text) == expected
+
+
+def test_format_tercatat() -> None:
+    assert format_tercatat("nasi padang", 18000, 80000, 62000) == (
+        "Tercatat: nasi padang Rp18.000 | Batas hari ini: Rp80.000 | Sisa: Rp62.000"
+    )
+
+
+def test_format_tercatat_sisa_negatif() -> None:
+    assert "Sisa: -Rp5.000" in format_tercatat("kopi", 10000, 5000, -5000)

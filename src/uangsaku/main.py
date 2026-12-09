@@ -6,7 +6,7 @@ import os
 from dotenv import load_dotenv
 from telegram.ext import Application
 
-from uangsaku.bot.handlers import build_start_conversation
+from uangsaku.bot.handlers import register_handlers
 
 
 def main() -> None:
@@ -22,7 +22,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     app = Application.builder().token(token).build()
-    app.add_handler(build_start_conversation())
+    register_handlers(app)
     app.run_polling()
 
 

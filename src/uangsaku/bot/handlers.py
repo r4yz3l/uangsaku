@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
-from telegram import Update
+from dataclasses import dataclass
+from datetime import date, timedelta
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
     CommandHandler,
     ContextTypes,
     ConversationHandler,
@@ -12,12 +17,56 @@ from telegram.ext import (
 )
 
 from uangsaku import db
-from uangsaku.bot.helpers import format_rupiah, parse_positive_int
+from uangsaku.bot.helpers import (
+    BANTUAN,
+    BELUM_ATUR,
+    CONTOH,
+    format_rupiah,
+    format_tercatat,
+    parse_positive_int,
+    today_jakarta,
+)
+from uangsaku.core.budget import cycle_start, next_payday, safe_to_spend
+from uangsaku.core.parser import parse_expense
 
 ASK_BUDGET, ASK_PAYDAY = range(2)
 
 PRIVATE = filters.ChatType.PRIVATE
 TEXT_ONLY = filters.TEXT & ~filters.COMMAND & PRIVATE
+
+
+@dataclass(frozen=True)
+class Status:
+    batas: int  # jatah belanja hari ini (rumus safe_to_spend)
+    terpakai_hari_ini: int
+    sisa: int  # batas - terpakai_hari_ini; boleh negatif
+    kiriman_berikutnya: date
+
+
+def hitung_status(user_id: int, today: date) -> Status | None:
+    """None kalau user belum atur uang bulanan."""
+    settings = db.get_settings(user_id)
+    if settings is None:
+        return None
+    budget, payday = settings
+    spent_before = db.spent_between(user_id, cycle_start(today, payday), today)
+    batas = safe_to_spend(budget, spent_before, today, payday)
+    terpakai = db.spent_between(user_id, today, today + timedelta(days=1))
+    return Status(batas, terpakai, batas - terpakai, next_payday(today, payday))
+
+
+def _catat(user_id: int, amount: int, desc: str, category: str | None) -> str:
+    """Simpan pengeluaran hari ini, kembalikan teks balasan."""
+    today = today_jakarta()
+    desc = desc.strip() or "pengeluaran"
+    db.add_expense(user_id, amount, desc, category, today)
+    status = hitung_status(user_id, today)
+    if status is None:  # seharusnya tidak terjadi: sudah dicek sebelum catat
+        return f"Tercatat: {desc} {format_rupiah(amount)}"
+    return format_tercatat(desc, amount, status.batas, status.sisa)
+
+
+# --- /start: onboarding -----------------------------------------------------
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
@@ -70,7 +119,7 @@ async def receive_payday(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     context.user_data.clear()
     await update.message.reply_text(
         f"Beres! Uang bulanan {format_rupiah(budget)}, kiriman tiap tanggal {payday}.\n\n"
-        "Sekarang tinggal kirim pengeluaranmu, contoh: nasi padang 18k"
+        f"Sekarang tinggal kirim pengeluaranmu. {CONTOH}"
     )
     return ConversationHandler.END
 
@@ -92,4 +141,111 @@ def build_start_conversation() -> ConversationHandler:
             ASK_PAYDAY: [MessageHandler(TEXT_ONLY, receive_payday)],
         },
         fallbacks=[CommandHandler("batal", cancel, filters=PRIVATE)],
+        allow_reentry=True,  # /start di tengah alur = mulai ulang
     )
+
+
+# --- /sisa dan /bantuan -----------------------------------------------------
+
+
+async def sisa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    user = update.effective_user
+    if update.message is None or user is None:
+        return
+    status = hitung_status(user.id, today_jakarta())
+    if status is None:
+        await update.message.reply_text(BELUM_ATUR)
+        return
+    await update.message.reply_text(
+        f"Batas hari ini: {format_rupiah(status.batas)}\n"
+        f"Sudah terpakai: {format_rupiah(status.terpakai_hari_ini)}\n"
+        f"Sisa hari ini: {format_rupiah(status.sisa)}\n"
+        f"Kiriman berikutnya: {status.kiriman_berikutnya:%d/%m/%Y}"
+    )
+
+
+async def bantuan(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.message is not None:
+        await update.message.reply_text(BANTUAN)
+
+
+# --- catat pengeluaran (teks bebas) ------------------------------------------
+
+
+async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    user = update.effective_user
+    msg = update.message
+    if msg is None or msg.text is None or user is None:
+        return
+    if db.get_settings(user.id) is None:
+        await msg.reply_text(BELUM_ATUR)
+        return
+
+    result = parse_expense(msg.text)
+    if result.amount is None:
+        await msg.reply_text(BANTUAN)
+        return
+    if result.confident:
+        await msg.reply_text(
+            _catat(user.id, result.amount, result.description, result.category)
+        )
+        return
+
+    # Parser ragu: simpan sementara, minta konfirmasi.
+    context.user_data["pending"] = {
+        "amount": result.amount,
+        "description": result.description,
+        "category": result.category,
+    }
+    keyboard = InlineKeyboardMarkup(
+        [
+            [
+                InlineKeyboardButton("Ya", callback_data="confirm:yes"),
+                InlineKeyboardButton("Ubah", callback_data="confirm:edit"),
+            ]
+        ]
+    )
+    label = result.description.strip() or "pengeluaran"
+    sent = await msg.reply_text(
+        f"Maksudnya: {label} {format_rupiah(result.amount)}?", reply_markup=keyboard
+    )
+    context.user_data["pending"]["message_id"] = sent.message_id
+
+
+async def on_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    query = update.callback_query
+    user = update.effective_user
+    if query is None or user is None:
+        return
+    await query.answer()
+
+    pending = context.user_data.get("pending")
+    # Tombol dari pesan lama (atau bot sempat restart) tidak boleh menyimpan data.
+    if (
+        pending is None
+        or query.message is None
+        or pending["message_id"] != query.message.message_id
+    ):
+        await query.edit_message_text(
+            "Tombol ini sudah kedaluwarsa. Kirim ulang pengeluaranmu ya."
+        )
+        return
+    context.user_data.pop("pending")
+
+    if query.data == "confirm:yes":
+        await query.edit_message_text(
+            _catat(
+                user.id, pending["amount"], pending["description"], pending["category"]
+            )
+        )
+    else:
+        await query.edit_message_text(f"Oke, ketik ulang pengeluaranmu. {CONTOH}")
+
+
+def register_handlers(app: Application) -> None:
+    """Urutan penting: conversation /start dulu, handler teks bebas paling akhir."""
+    app.add_handler(build_start_conversation())
+    app.add_handler(CommandHandler("sisa", sisa, filters=PRIVATE))
+    app.add_handler(CommandHandler("bantuan", bantuan, filters=PRIVATE))
+    app.add_handler(CallbackQueryHandler(on_confirm, pattern=r"^confirm:(yes|edit)$"))
+    app.add_handler(MessageHandler(TEXT_ONLY, handle_text))
