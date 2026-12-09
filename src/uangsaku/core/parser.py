@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 AMOUNT_RE = re.compile(
     r"(?<![\w.,])(\d{1,3}(?:\.\d{3})+|\d+(?:,\d+)?)\s*(jt|juta|rb|ribu|k)?(?!\w)",
-    re.I,
+    re.IGNORECASE,
 )
 MULT = {"k": 1_000, "rb": 1_000, "ribu": 1_000, "jt": 1_000_000, "juta": 1_000_000}
 
