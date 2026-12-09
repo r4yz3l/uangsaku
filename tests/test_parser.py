@@ -75,6 +75,12 @@ CASES = [
     ("beli paracetamol 5k", 5_000, "kesehatan", True),
     ("sabun shampo 25k", 25_000, "belanja", True),
     ("alfamart 40k", 40_000, "belanja", True),
+    # kasus pinggiran
+    ("beli es teh Rp 5.000,-", 5_000, "minuman", True),
+    ("Makan Siang 18K", 18_000, "makan", True),
+    ("ojek 12k pp", 12_000, "transport", True),
+    ("bayar kos 1.500.000", 1_500_000, "kos", True),
+    ("kopi  10k  ", 10_000, "minuman", True),
     # tidak confident
     ("es teh 2 gelas 10k", 10_000, None, False),
     ("beli sesuatu 10k", 10_000, "lainnya", False),
@@ -83,6 +89,8 @@ CASES = [
     ("halo bot", None, "lainnya", False),
     ("es teh 2 gelas ceban", 10_000, None, False),
     ("beli mie indomaret 15k", 15_000, None, False),
+    ("kopi 10k bakso 15k", 10_000, None, False),
+    ("tanggal 12 beli kopi", None, None, False),
 ]
 
 
