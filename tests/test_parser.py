@@ -1,21 +1,100 @@
 import pytest
 
-from uangsaku.core.parser import parse_amount
+from uangsaku.core.parser import parse_amount, parse_expense
 
 
 @pytest.mark.parametrize(
-    "text,expected",
+    ("token", "expected"),
     [
-        ("nasi padang 18k", 18_000),
-        ("nasi padang 20rb", 20_000),
-        ("nasi padang 25000", 25_000),
-        ("nasi padang 18.000", 18_000),
-        ("laptop 1,5jt", 1_500_000),
+        ("18k", 18_000),
+        ("20rb", 20_000),
+        ("25000", 25_000),
+        ("18.000", 18_000),
+        ("1,5jt", 1_500_000),
+        ("2jt", 2_000_000),
+        ("15ribu", 15_000),
+        ("Rp 12.500", 12_500),
+        ("1.250.000", 1_250_000),
+        ("2,5k", 2_500),
+        ("abc", None),
+        ("18.5", None),
+        ("", None),
     ],
 )
-def test_parse_amount_formats(text, expected):
-    assert parse_amount(text) == expected
+def test_parse_amount(token: str, expected: int | None) -> None:
+    assert parse_amount(token) == expected
 
 
-def test_no_amount():
-    assert parse_amount("nasi padang") is None
+# (pesan, amount, kategori, confident)
+CASES = [
+    ("makan siang nasi padang 18k", 18_000, "makan", True),
+    ("bakso 15rb", 15_000, "makan", True),
+    ("geprek 20k", 20_000, "makan", True),
+    ("sarapan bubur 12.000", 12_000, "makan", True),
+    ("indomie telur 7000", 7_000, "makan", True),
+    ("kopi 10k", 10_000, "minuman", True),
+    ("boba 25rb", 25_000, "minuman", True),
+    ("es teh 5k", 5_000, "minuman", True),
+    ("ojek ke kampus 12k", 12_000, "transport", True),
+    ("grab 22.000", 22_000, "transport", True),
+    ("parkir 2rb", 2_000, "transport", True),
+    ("bensin 20k", 20_000, "transport", True),
+    ("bayar kos 1,5jt", 1_500_000, "kos", True),
+    ("laundry 35rb", 35_000, "kos", True),
+    ("fotokopi modul 8k", 8_000, "kuliah", True),
+    ("print tugas 6000", 6_000, "kuliah", True),
+    ("nonton bioskop 40k", 40_000, "hiburan", True),
+    ("topup game 50rb", 50_000, "hiburan", True),
+    ("pulsa 25k", 25_000, "pulsa", True),
+    ("beli obat 15k", 15_000, "kesehatan", True),
+    ("Rp 30.000 ngopi kopi", 30_000, "minuman", True),
+    ("25k bakso", 25_000, "makan", True),
+    # gaul / typo ringan
+    ("jajan gorengan 5rb", 5_000, "makan", True),
+    ("ngeprint skripsi 14k", 14_000, "kuliah", True),
+    # tidak confident
+    ("es teh 2 gelas 10k", 10_000, None, False),
+    ("beli sesuatu 10k", 10_000, "lainnya", False),
+    ("makan siang", None, "makan", False),
+    ("", None, "lainnya", False),
+    ("halo bot", None, "lainnya", False),
+]
+
+
+@pytest.mark.parametrize(("text", "amount", "category", "confident"), CASES)
+def test_parse_expense(
+    text: str, amount: int | None, category: str | None, confident: bool
+) -> None:
+    r = parse_expense(text)
+    assert r.amount == amount
+    assert r.confident is confident
+    if category is not None:
+        assert r.category == category
+
+
+def test_amount_is_int_not_float() -> None:
+    assert type(parse_expense("bayar kos 1,5jt").amount) is int
+
+
+def test_description_strips_amount() -> None:
+    r = parse_expense("makan siang nasi padang 18k")
+    assert "18" not in r.description
+    assert r.description == "makan siang nasi padang"
+
+
+def test_never_raises_on_garbage() -> None:
+    for s in ["   ", "!!!", "k", "rb 5", "99999999999999999999 k"]:
+        parse_expense(s)
+
+
+def test_accuracy_at_least_95_percent() -> None:
+    ok = 0
+    for text, amount, category, confident in CASES:
+        r = parse_expense(text)
+        if (
+            r.amount == amount
+            and r.confident is confident
+            and (category is None or r.category == category)
+        ):
+            ok += 1
+    assert ok / len(CASES) >= 0.95
