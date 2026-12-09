@@ -52,12 +52,23 @@ CASES = [
     # gaul / typo ringan
     ("jajan gorengan 5rb", 5_000, "makan", True),
     ("ngeprint skripsi 14k", 14_000, "kuliah", True),
+    # slang & format tambahan
+    ("makan ceban", 10_000, "makan", True),
+    ("kopi goceng", 5_000, "minuman", True),
+    ("bensin 2 ceban", 20_000, "transport", True),
+    ("bayar kos sejuta", 1_000_000, "kos", True),
+    ("bayar ukt setengah juta", 500_000, "kuliah", True),
+    ("es teh 20rban", 20_000, "minuman", True),
+    ("nasi goreng Rp10.000", 10_000, "makan", True),
+    ("print tugas 10 k", 10_000, "kuliah", True),
+    ("laundry 1.5jt", 1_500_000, "kos", True),
     # tidak confident
     ("es teh 2 gelas 10k", 10_000, None, False),
     ("beli sesuatu 10k", 10_000, "lainnya", False),
     ("makan siang", None, "makan", False),
     ("", None, "lainnya", False),
     ("halo bot", None, "lainnya", False),
+    ("es teh 2 gelas ceban", 10_000, None, False),
 ]
 
 
