@@ -199,9 +199,37 @@ def _is_quantity(text: str, match: re.Match[str]) -> bool:
     return bool(after) and after[0].lower().strip(".,") in _QTY_WORDS
 
 
+_SLANG_VALUE = {
+    "seceng": 1_000,
+    "goceng": 5_000,
+    "ceban": 10_000,
+    "noban": 20_000,
+    "gocap": 50_000,
+    "sejuta": 1_000_000,
+}
+_SLANG_RE = re.compile(
+    r"\b(?:(\d+)\s*)?(seceng|goceng|ceban|noban|gocap|sejuta)\b",
+    re.IGNORECASE,
+)
+_HALF_MILLION_RE = re.compile(r"\bsetengah\s+juta\b", re.IGNORECASE)
+_RBAN_RE = re.compile(r"(?<=\d)\s*rban\b", re.IGNORECASE)
+
+
+def _slang_to_number(m: re.Match[str]) -> str:
+    mult = int(m.group(1) or 1)
+    return str(_SLANG_VALUE[m.group(2).lower()] * mult)
+
+
+def _normalize(text: str) -> str:
+    """Ubah slang nominal jadi angka: 'ceban'->'10000', '20rban'->'20rb'."""
+    text = _HALF_MILLION_RE.sub("500000", text)
+    text = _SLANG_RE.sub(_slang_to_number, text)
+    return _RBAN_RE.sub("rb", text)
+
+
 def parse_expense(text: str) -> ParseResult:
     """Parse pesan bebas jadi ParseResult. Tidak pernah raise."""
-    raw = (text or "").strip()
+    raw = _normalize((text or "").strip())
     candidates: list[tuple[re.Match[str], int]] = []
     qty_hits = 0
 
