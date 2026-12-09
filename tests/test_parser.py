@@ -62,6 +62,19 @@ CASES = [
     ("nasi goreng Rp10.000", 10_000, "makan", True),
     ("print tugas 10 k", 10_000, "kuliah", True),
     ("laundry 1.5jt", 1_500_000, "kos", True),
+    # kamus kategori diperluas
+    ("kfc 35k", 35_000, "makan", True),
+    ("martabak manis 30rb", 30_000, "makan", True),
+    ("makan di warung nomor 5 20k", 20_000, "makan", True),
+    ("chatime 28k", 28_000, "minuman", True),
+    ("pertalite 15k", 15_000, "transport", True),
+    ("transjakarta 3.500", 3_500, "transport", True),
+    ("iuran kontrakan 300rb", 300_000, "kos", True),
+    ("fc jurnal 5rb", 5_000, "kuliah", True),
+    ("ngegym 50k", 50_000, "hiburan", True),
+    ("beli paracetamol 5k", 5_000, "kesehatan", True),
+    ("sabun shampo 25k", 25_000, "belanja", True),
+    ("alfamart 40k", 40_000, "belanja", True),
     # tidak confident
     ("es teh 2 gelas 10k", 10_000, None, False),
     ("beli sesuatu 10k", 10_000, "lainnya", False),
@@ -69,6 +82,7 @@ CASES = [
     ("", None, "lainnya", False),
     ("halo bot", None, "lainnya", False),
     ("es teh 2 gelas ceban", 10_000, None, False),
+    ("beli mie indomaret 15k", 15_000, None, False),
 ]
 
 

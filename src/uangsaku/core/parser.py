@@ -136,6 +136,25 @@ _CATEGORY_KEYWORDS: dict[str, tuple[str, ...]] = {
 _FILLER_RE = re.compile(r"\b(rp\.?|sebesar|seharga|habis|keluar)\b", re.IGNORECASE)
 
 
+# Kamus tambahan (merek & istilah lokal), digabung ke kamus utama.
+_EXTRA_KEYWORDS: dict[str, tuple[str, ...]] = {
+    "makan": (
+        "kfc", "mcd", "martabak", "sate", "siomay", "batagor", "cilok", "bubur",
+    ),
+    "minuman": ("chatime", "kenangan", "matcha"),
+    "transport": ("pertalite", "pertamax", "spbu", "taksi", "transjakarta"),
+    "kos": ("iuran", "kontrakan"),
+    "kuliah": ("fc", "jurnal", "skripsi", "bimbingan"),
+    "hiburan": ("ngegym", "gym", "futsal", "youtube"),
+    "kesehatan": ("paracetamol", "panadol", "puskesmas"),
+    "belanja": (
+        "sabun", "shampo", "shampoo", "skincare", "tisu", "indomaret", "alfamart",
+    ),
+}
+for _cat, _words in _EXTRA_KEYWORDS.items():
+    _CATEGORY_KEYWORDS[_cat] = (*_CATEGORY_KEYWORDS.get(_cat, ()), *_words)
+
+
 @dataclass(frozen=True)
 class ParseResult:
     amount: int | None
