@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from datetime import date, timedelta
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.error import TelegramError
 from telegram.ext import (
     Application,
     CallbackQueryHandler,
@@ -34,6 +36,7 @@ ASK_BUDGET, ASK_PAYDAY = range(2)
 
 PRIVATE = filters.ChatType.PRIVATE
 TEXT_ONLY = filters.TEXT & ~filters.COMMAND & PRIVATE
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -253,6 +256,16 @@ async def on_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
     else:
         await query.edit_message_text(f"Oke, ketik ulang pengeluaranmu. {CONTOH}")
 
+async def on_error(update: object, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Tangkap semua error handler: catat traceback, beri tahu user dengan ramah."""
+    logger.error("Error saat memproses update", exc_info=context.error)
+    message = getattr(update, "effective_message", None)
+    if message is None:
+        return
+    try:
+        await message.reply_text("Ups, ada error, coba lagi ya.")
+    except TelegramError:
+        logger.warning("Gagal mengirim pesan error ke user", exc_info=True)
 
 def register_handlers(app: Application) -> None:
     """Urutan penting: conversation /start dulu, handler teks bebas paling akhir."""
@@ -262,3 +275,4 @@ def register_handlers(app: Application) -> None:
     app.add_handler(CommandHandler("bantuan", bantuan, filters=PRIVATE))
     app.add_handler(CallbackQueryHandler(on_confirm, pattern=r"^confirm:(yes|edit)$"))
     app.add_handler(MessageHandler(TEXT_ONLY, handle_text))
+    app.add_error_handler(on_error)
