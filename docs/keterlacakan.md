@@ -17,4 +17,5 @@ Catatan:
 - Issue #11 (query DB untuk pengingat) terkait Story 6 melalui PR #13.
 - PR #5 (`chore`: untrack egg-info) tidak terkait story.
 - PR #17 (`chore`: .gitignore dan .env.example) tidak terkait story.
+- PR #18 (`feat`: error handler global) berlaku lintas semua perintah dan tidak terkait satu story; test: `tests/test_bot_error.py`.
 - Tombol Ya/Ubah pada Story 1 sudah ada; fitur "ubah catatan yang sudah tersimpan" (Story 4) belum.
