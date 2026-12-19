@@ -164,7 +164,7 @@ async def sisa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if status is None:
         await update.message.reply_text(BELUM_ATUR)
         return
-        teks = (
+    teks = (
         f"Batas hari ini: {format_rupiah(status.batas)}\n"
         f"Sudah terpakai: {format_rupiah(status.terpakai_hari_ini)}\n"
         f"Sisa hari ini: {format_rupiah(status.sisa)}\n"
