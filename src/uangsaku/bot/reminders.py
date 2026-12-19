@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable
-from datetime import date, time, timedelta
+from datetime import date, time
 
 from telegram.error import TelegramError
 from telegram.ext import Application, ContextTypes
@@ -31,9 +31,7 @@ def parse_reminder_time(value: str | None) -> time:
 
 
 def _sudah_catat(user_id: int, day: date) -> bool:
-    # Sementara pakai spent_between (nominal selalu > 0).
-    # Ganti ke db.has_expense_on(user_id, day) kalau sudah tersedia.
-    return db.spent_between(user_id, day, day + timedelta(days=1)) > 0
+    return db.has_expense_on(user_id, day)
 
 
 def users_to_remind(
@@ -51,8 +49,15 @@ def pesan_pengingat(batas: int | None) -> str:
 
 async def kirim_pengingat(context: ContextTypes.DEFAULT_TYPE) -> None:
     today = today_jakarta()
+    semua = db.list_user_ids()
+    target = users_to_remind(semua, today, _sudah_catat)
+    logger.info(
+        "Pengingat: %d dikirim, %d dilewati (sudah catat)",
+        len(target),
+        len(semua) - len(target),
+    )
     # Chat private: chat_id sama dengan user_id.
-    for user_id in users_to_remind(db.list_user_ids(), today, _sudah_catat):
+    for user_id in target:
         status = hitung_status(user_id, today)
         try:
             await context.bot.send_message(
