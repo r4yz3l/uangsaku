@@ -1,0 +1,21 @@
+# Keterlacakan: Story -> PR -> Test
+
+Semua PR di bawah berstatus merged ke `main`. Nomor dan isi story mengacu pada dokumen tugas kelompok 4 (User Story & Acceptance Criteria, Pertemuan 4). Nama file test diambil dari riwayat git.
+
+| Story | Kategori | Isi | Issue | PR | Test |
+|---|---|---|---|---|---|
+| 1 | Must | Catat pengeluaran dengan satu baris teks | #4 | #2 parser nominal; #7 slang nominal; #8 kamus kategori; #9 kasus pinggiran; #10 alur catat dan tombol Ya/Ubah | `tests/test_parser.py`, `tests/test_bot_catat.py` |
+| 2 | Must | Atur uang bulanan dan tanggal kiriman | - | #1 db settings; #6 `/start` | `tests/test_db.py`, `tests/test_bot_helpers.py` |
+| 3 | Must | Lihat batas belanja hari ini setiap kali mencatat | - | #3 hitungan Safe-to-Spend; #10 batas tampil setelah mencatat, `/sisa`, `/bantuan`; #15 `/batal` di luar proses dan catatan lewat batas; #16 perbaikan `/sisa` | `tests/test_budget.py`, `tests/test_bot_status.py`, `tests/test_bot_catat.py`, `tests/test_bot_sisa.py` |
+| 4 | Should | Batalkan/ubah catatan | belum dibuat | - | - |
+| 5 | Should | Catat hari yang terlewat ("kemarin ...") | belum dibuat | - | - |
+| 6 | Should | Pengingat harian pada jam pilihan | belum dibuat | Sebagian: pengingat harian dengan jam global (`REMINDER_TIME`) lewat #12, #13, #14; jam per pengguna belum | `tests/test_reminders.py`, `tests/test_db.py` |
+| 7 | Could | Rekap pengeluaran yang dapat diunduh | belum dibuat | - | - |
+| 8 | Won't | Pencatatan otomatis dari notifikasi bank | belum dibuat | - | - |
+
+Catatan:
+- Issue #11 (query DB untuk pengingat) terkait Story 6 melalui PR #13.
+- PR #5 (`chore`: untrack egg-info) tidak terkait story.
+- PR #17 (`chore`: .gitignore dan .env.example) tidak terkait story.
+- PR #18 (`feat`: error handler global) berlaku lintas semua perintah dan tidak terkait satu story; test: `tests/test_bot_error.py`.
+- Tombol Ya/Ubah pada Story 1 sudah ada; fitur "ubah catatan yang sudah tersimpan" (Story 4) belum.
