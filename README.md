@@ -82,7 +82,7 @@ docs/keterlacakan.md       # pemetaan story -> PR -> test
 .github/workflows/ci.yml   # ruff check + pytest
 ```
 
-Pembagian kerja: Rayzel (`bot/*`, `main.py`), Anggota 2 (`core/parser.py`), Anggota 3 (`core/budget.py`, `db.py`).
+Pembagian kerja: Rayzel (`bot/*`, `main.py`), Aziz (`core/parser.py`), David (`core/budget.py`, `db.py`).
 
 ## Alur kerja Git
 
