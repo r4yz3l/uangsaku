@@ -55,3 +55,16 @@ def format_tercatat(desc: str, amount: int, batas: int, sisa: int) -> str:
         f"Batas hari ini: {format_rupiah(batas)} | "
         f"Sisa: {format_rupiah(sisa)}"
     )
+def catatan_lewat_batas(batas: int, sisa: int) -> str | None:
+    """Kalimat penjelas bila pengeluaran hari ini melewati batas; None kalau masih aman."""
+    if sisa >= 0:
+        return None
+    if batas <= 0:
+        return (
+            "Jatah belanjamu sampai kiriman berikutnya sudah habis. "
+            "Kalau bisa, tahan dulu ya."
+        )
+    return (
+        f"Hari ini sudah lewat batas {format_rupiah(-sisa)}. "
+        "Batas hari-hari berikutnya dihitung ulang."
+    )

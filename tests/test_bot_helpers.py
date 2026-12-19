@@ -1,6 +1,11 @@
 import pytest
 
-from uangsaku.bot.helpers import format_rupiah, format_tercatat, parse_positive_int
+from uangsaku.bot.helpers import (
+    catatan_lewat_batas,
+    format_rupiah,
+    format_tercatat,
+    parse_positive_int,
+)
 
 
 @pytest.mark.parametrize(
@@ -37,3 +42,21 @@ def test_format_tercatat() -> None:
 
 def test_format_tercatat_sisa_negatif() -> None:
     assert "Sisa: -Rp5.000" in format_tercatat("kopi", 10000, 5000, -5000)
+
+def test_catatan_lewat_batas_aman():
+    assert catatan_lewat_batas(100_000, 0) is None
+    assert catatan_lewat_batas(100_000, 5_000) is None
+
+
+def test_catatan_lewat_batas_hari_ini():
+    teks = catatan_lewat_batas(100_000, -33_909)
+    assert teks is not None
+    assert "Rp33.909" in teks
+    assert "dihitung ulang" in teks
+
+
+def test_catatan_jatah_habis():
+    teks = catatan_lewat_batas(-8_909, -43_909)
+    assert teks is not None
+    assert "habis" in teks
+    assert "dihitung ulang" not in teks

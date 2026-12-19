@@ -21,6 +21,7 @@ from uangsaku.bot.helpers import (
     BANTUAN,
     BELUM_ATUR,
     CONTOH,
+    catatan_lewat_batas,
     format_rupiah,
     format_tercatat,
     parse_positive_int,
@@ -63,7 +64,9 @@ def _catat(user_id: int, amount: int, desc: str, category: str | None) -> str:
     status = hitung_status(user_id, today)
     if status is None:  # seharusnya tidak terjadi: sudah dicek sebelum catat
         return f"Tercatat: {desc} {format_rupiah(amount)}"
-    return format_tercatat(desc, amount, status.batas, status.sisa)
+    teks = format_tercatat(desc, amount, status.batas, status.sisa)
+    catatan = catatan_lewat_batas(status.batas, status.sisa)
+    return f"{teks}\n{catatan}" if catatan else teks
 
 
 # --- /start: onboarding -----------------------------------------------------
@@ -132,6 +135,11 @@ async def cancel(update: Update, context: ContextTypes.DEFAULT_TYPE) -> int:
         )
     return ConversationHandler.END
 
+async def batal_tanpa_proses(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if update.message is not None:
+        await update.message.reply_text(
+            "Nggak ada proses yang lagi jalan. Ketik /bantuan buat lihat perintah."
+        )
 
 def build_start_conversation() -> ConversationHandler:
     return ConversationHandler(
@@ -156,12 +164,16 @@ async def sisa(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     if status is None:
         await update.message.reply_text(BELUM_ATUR)
         return
-    await update.message.reply_text(
+        teks = (
         f"Batas hari ini: {format_rupiah(status.batas)}\n"
         f"Sudah terpakai: {format_rupiah(status.terpakai_hari_ini)}\n"
         f"Sisa hari ini: {format_rupiah(status.sisa)}\n"
         f"Kiriman berikutnya: {status.kiriman_berikutnya:%d/%m/%Y}"
     )
+    catatan = catatan_lewat_batas(status.batas, status.sisa)
+    if catatan:
+        teks += f"\n\n{catatan}"
+    await update.message.reply_text(teks)
 
 
 async def bantuan(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
@@ -245,6 +257,7 @@ async def on_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None
 def register_handlers(app: Application) -> None:
     """Urutan penting: conversation /start dulu, handler teks bebas paling akhir."""
     app.add_handler(build_start_conversation())
+    app.add_handler(CommandHandler("batal", batal_tanpa_proses, filters=PRIVATE))
     app.add_handler(CommandHandler("sisa", sisa, filters=PRIVATE))
     app.add_handler(CommandHandler("bantuan", bantuan, filters=PRIVATE))
     app.add_handler(CallbackQueryHandler(on_confirm, pattern=r"^confirm:(yes|edit)$"))
