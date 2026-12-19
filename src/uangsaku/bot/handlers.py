@@ -33,6 +33,7 @@ from uangsaku.core.budget import cycle_start, next_payday, safe_to_spend
 from uangsaku.core.parser import parse_expense
 
 ASK_BUDGET, ASK_PAYDAY = range(2)
+MIN_BUDGET = 100_000  # batas minimal uang bulanan
 
 PRIVATE = filters.ChatType.PRIVATE
 TEXT_ONLY = filters.TEXT & ~filters.COMMAND & PRIVATE
@@ -95,6 +96,12 @@ async def receive_budget(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
         await update.message.reply_text(
             "Hmm, itu bukan nominal yang valid. Ketik angka saja ya, "
             "misal 1500000 (harus lebih dari 0)."
+        )
+        return ASK_BUDGET
+    if budget < MIN_BUDGET:
+        await update.message.reply_text(
+            f"Uang bulanan minimal {format_rupiah(MIN_BUDGET)} ya. "
+            "Coba lagi, misal 1500000."
         )
         return ASK_BUDGET
     context.user_data["budget"] = budget
