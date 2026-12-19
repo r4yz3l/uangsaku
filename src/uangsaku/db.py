@@ -81,3 +81,18 @@ def spent_between(user_id: int, start: date, end_exclusive: date) -> int:
             (user_id, start.isoformat(), end_exclusive.isoformat()),
         ).fetchone()
     return int(total)
+def list_user_ids() -> list[int]:
+    """user_id yang sudah selesai setup (punya settings), terurut."""
+    with _koneksi() as con:
+        baris = con.execute("SELECT user_id FROM settings ORDER BY user_id").fetchall()
+    return [b[0] for b in baris]
+
+
+def has_expense_on(user_id: int, day: date) -> bool:
+    """True bila user_id punya minimal satu catatan pada tanggal `day`."""
+    with _koneksi() as con:
+        baris = con.execute(
+            "SELECT 1 FROM expenses WHERE user_id = ? AND day = ? LIMIT 1",
+            (user_id, day.isoformat()),
+        ).fetchone()
+    return baris is not None
