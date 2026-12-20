@@ -5,7 +5,7 @@ Semua PR di bawah berstatus merged ke `main`. Nomor dan isi story mengacu pada d
 | Story | Kategori | Isi | Issue | PR | Test |
 |---|---|---|---|---|---|
 | 1 | Must | Catat pengeluaran dengan satu baris teks | #4 (ditutup) | #2 parser nominal; #7 slang nominal; #8 kamus kategori; #9 kasus pinggiran; #10 alur catat dan tombol Ya/Ubah | `tests/test_parser.py`, `tests/test_bot_catat.py` |
-| 2 | Must | Atur uang bulanan dan tanggal kiriman | #21 (ditutup) | #1 db settings; #6 `/start` | `tests/test_db.py`, `tests/test_bot_helpers.py` |
+| 2 | Must | Atur uang bulanan dan tanggal kiriman | #21 (ditutup) | #1 db settings; #6 `/start`; #30 tolak uang bulanan di bawah Rp100.000 | `tests/test_db.py`, `tests/test_bot_helpers.py`, `tests/test_bot_flow.py` |
 | 3 | Must | Lihat batas belanja hari ini setiap kali mencatat | #22 (ditutup) | #3 hitungan Safe-to-Spend; #10 batas tampil setelah mencatat, `/sisa`, `/bantuan`; #15 `/batal` di luar proses dan catatan lewat batas; #16 perbaikan `/sisa` | `tests/test_budget.py`, `tests/test_bot_status.py`, `tests/test_bot_catat.py`, `tests/test_bot_sisa.py` |
 | 4 | Should | Batalkan/ubah catatan | #23 (terbuka) | - | - |
 | 5 | Should | Catat hari yang terlewat ("kemarin ...") | #24 (terbuka) | - | - |
@@ -19,3 +19,5 @@ Catatan:
 - PR #17 (`chore`: .gitignore dan .env.example) tidak terkait story.
 - PR #18 (`feat`: error handler global) berlaku lintas semua perintah dan tidak terkait satu story; test: `tests/test_bot_error.py`.
 - Tombol Ya/Ubah pada Story 1 sudah ada; fitur "ubah catatan yang sudah tersimpan" (Story 4) belum.
+- PR #30 (`feat`: tolak uang bulanan di bawah Rp100.000) memperkuat validasi pengaturan Story 2; ujinya di `tests/test_bot_flow.py` (juga menguji `handle_text` dan `on_confirm`).
+- PR #31 (`chore`: skrip ukur latensi Telegram dan ignore `*.session*`) tidak terkait satu story. PR ini bukti NFR kinerja (konfirmasi < 3 detik); lihat [bukti-pengujian.md](bukti-pengujian.md). Tidak menutup issue dan tidak mengubah kode bot.

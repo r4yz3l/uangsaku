@@ -17,7 +17,7 @@ Proyek kelompok 4, mata kuliah Pengembangan Produk IT.
 
 | Perintah | Fungsi |
 |---|---|
-| `/start` | Atur uang bulanan dan tanggal kiriman (1-31) |
+| `/start` | Atur uang bulanan (minimal Rp100.000) dan tanggal kiriman (1-31) |
 | `/sisa` | Lihat batas belanja, yang sudah terpakai, dan sisa hari ini |
 | `/bantuan` | Daftar perintah dan contoh input |
 | `/batal` | Keluar dari proses pengaturan |
@@ -78,7 +78,9 @@ src/uangsaku/
   db.py            # penyimpanan SQLite
   main.py          # titik masuk bot
 tests/             # pytest
+scripts/ukur_telegram.py   # alat uji lokal: ukur latensi bot (butuh telethon, bukan bagian bot)
 docs/keterlacakan.md       # pemetaan story -> PR -> test
+docs/bukti-pengujian.md    # bukti NFR: latensi, akurasi, Safe-to-Spend
 .github/workflows/ci.yml   # ruff check + pytest
 ```
 
@@ -92,7 +94,7 @@ Pembagian kerja: Rayzel (`bot/*`, `main.py`), Aziz (`core/parser.py`), David (`c
 4. Push, lalu buka Pull Request. Tulis `Closes #N` bila ada issue terkait.
 5. Tunggu check `test` hijau dan review. Aturan (ruleset) `main` mewajibkan PR dan check `test`, serta memblokir force push.
 
-Jangan commit `.env`, `.venv`, `*.db`, `__pycache__`, `*.egg-info`.
+Jangan commit `.env`, `.venv`, `*.db`, `*.session`, `__pycache__`, `*.egg-info`.
 
 ## Batasan MVP
 
@@ -103,9 +105,9 @@ Jangan commit `.env`, `.venv`, `*.db`, `__pycache__`, `*.egg-info`.
 - Belum ada rekap yang bisa diunduh.
 - Hanya bot Telegram; aplikasi Android di luar cakupan.
 
-## Keterlacakan
+## Keterlacakan dan bukti pengujian
 
-Hubungan antara user story, Pull Request, dan test ada di [docs/keterlacakan.md](docs/keterlacakan.md).
+Hubungan antara user story, Pull Request, dan test ada di [docs/keterlacakan.md](docs/keterlacakan.md). Bukti NFR (latensi, akurasi parser, Safe-to-Spend) ada di [docs/bukti-pengujian.md](docs/bukti-pengujian.md).
 
 ## Lisensi
 
