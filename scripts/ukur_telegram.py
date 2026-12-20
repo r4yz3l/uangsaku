@@ -39,7 +39,7 @@ async def satu_putaran(client, conv):
         await resp.click(text="Ya")
         try:
             await asyncio.wait_for(diedit.wait(), timeout=15)
-        except asyncio.TimeoutError:
+        except TimeoutError:
             akhir = await client.get_messages(BOT, ids=resp.id)
             print("TIMEOUT S3. Isi pesan sekarang:", repr(akhir.text))
             raise
@@ -50,20 +50,21 @@ async def satu_putaran(client, conv):
 
 
 async def main():
-    async with TelegramClient("ukur", API_ID, API_HASH) as client:
-        async with client.conversation(BOT, timeout=15) as conv:
-            await satu_putaran(client, conv)  # sampel buangan (warm-up)
-            hasil = []
-            for i in range(N):
-                hasil.append(await satu_putaran(client, conv))
-                print(f"{i + 1:>2}: " + "  ".join(f"{x:.2f}" for x in hasil[-1]))
-                await asyncio.sleep(1)
+    async with (
+        TelegramClient("ukur", API_ID, API_HASH) as client,
+        client.conversation(BOT, timeout=15) as conv,
+    ):
+        await satu_putaran(client, conv)  # sampel buangan (warm-up)
+        hasil = []
+        for i in range(N):
+            hasil.append(await satu_putaran(client, conv))
+            print(f"{i + 1:>2}: " + "  ".join(f"{x:.2f}" for x in hasil[-1]))
+            await asyncio.sleep(1)
     for nama, kolom in zip(("S1", "S2", "S3"), zip(*hasil)):
         lulus = sum(x < 3 for x in kolom)
         print(
             f"{nama}: rata2 {statistics.mean(kolom):.2f}  "
             f"maks {max(kolom):.2f}  lulus {lulus}/{N}"
         )
-
 
 asyncio.run(main())
